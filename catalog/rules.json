@@ -323,6 +323,26 @@
       "fix": "Clamp the value to the integer type's range (and handle NaN) before the cast."
     },
     {
+      "id": "runtime-bugfinder:missing-unlock",
+      "title": "Lock not released",
+      "kind": "run-time",
+      "group": "Floating point",
+      "enabledByDefault": true,
+      "summary": "A function returns while a lock or critical section it took is still held on that path, although it releases it on other paths.",
+      "rationale": "The next caller blocks forever on the lock, or interrupts stay off; the system hangs or misses deadlines.",
+      "fix": "Release the lock before every return, or restructure the function to have a single exit after the release."
+    },
+    {
+      "id": "runtime-bugfinder:data-race",
+      "title": "Data race with an interrupt handler",
+      "kind": "run-time",
+      "group": "Floating point",
+      "enabledByDefault": true,
+      "summary": "An interrupt handler writes an object that other code of the file updates (read, change, write) without disabling interrupts or holding a lock.",
+      "rationale": "If the interrupt fires between the other code's read and write, one of the two updates is lost. volatile does not prevent this: x++ is still three steps.",
+      "fix": "Disable interrupts (or take a lock) around the update outside the handler, or use an atomic type."
+    },
+    {
       "id": "sca-own:float-equality",
       "title": "Floating-point equality",
       "kind": "coding-rule",

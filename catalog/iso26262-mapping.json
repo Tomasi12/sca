@@ -9,7 +9,7 @@
     { "id": "design-principles",        "part": "6", "area": "coding guidelines", "name": "Use of established design principles",         "coverage": "partial",     "ruleSets": ["misra-c-2012", "sca-own"] },
     { "id": "style-guide",              "part": "6", "area": "coding guidelines", "name": "Use of style guides",                          "coverage": "full",        "ruleSets": ["sca-own"] },
     { "id": "naming-conventions",       "part": "6", "area": "coding guidelines", "name": "Use of naming conventions",                    "coverage": "full",        "ruleSets": ["sca-own"] },
-    { "id": "concurrency",              "part": "6", "area": "coding guidelines", "name": "Concurrency aspects",                          "coverage": "not-covered", "ruleSets": ["concurrency"] },
+    { "id": "concurrency",              "part": "6", "area": "coding guidelines", "name": "Concurrency aspects",                          "coverage": "partial", "ruleSets": ["concurrency"] },
     { "id": "static-analysis",          "part": "6", "area": "unit verification", "name": "Static code analysis",                         "coverage": "partial",     "ruleSets": ["runtime-bugfinder", "cert-c", "cert-cpp", "cwe"] },
     { "id": "control-flow-analysis",    "part": "6", "area": "unit verification", "name": "Control flow analysis",                        "coverage": "partial",     "ruleSets": ["runtime-bugfinder"] },
     { "id": "data-flow-analysis",       "part": "6", "area": "unit verification", "name": "Data flow analysis",                           "coverage": "partial",     "ruleSets": ["runtime-bugfinder"] },

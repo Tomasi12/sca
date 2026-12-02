@@ -32,6 +32,7 @@ import {
   SIDE_EFFECT_IN_LOGICAL_RULE,
 } from "./expressions";
 import { checkAccumulators } from "./accumulate";
+import { checkConcurrency, CONCURRENCY_RULES, DATA_RACE_RULE, MISSING_UNLOCK_RULE } from "./concurrency";
 import { checkMetrics, METRIC_RULES } from "./metrics";
 import { checkRecursion, RECURSION_RULE } from "./recursion";
 import {
@@ -80,6 +81,7 @@ import {
 export const ALL_CHECKS: readonly Check[] = [
   checkAccumulators,
   checkRuntime,
+  checkConcurrency,
   checkSwitchDefault,
   checkGoto,
   checkSwitchFallthrough,
@@ -131,6 +133,8 @@ export const CATEGORY_RULES: Readonly<Record<string, readonly string[]>> = {
   float_overflow: [FLOAT_OVERFLOW_RULE],
   float_invalid: [FLOAT_INVALID_RULE],
   float_conversion: [FLOAT_CONVERSION_RULE],
+  missing_unlock: [MISSING_UNLOCK_RULE],
+  data_race: [DATA_RACE_RULE],
   switch_default: [SWITCH_DEFAULT_RULE],
   goto: [GOTO_RULE],
   missing_break: [FALLTHROUGH_RULE],
@@ -160,6 +164,7 @@ export const CATEGORY_RULES: Readonly<Record<string, readonly string[]>> = {
 /** Every rule ID a native check can report (the registry must describe each of them). */
 export const ALL_RULE_IDS: readonly string[] = [
   ...RUNTIME_RULES,
+  ...CONCURRENCY_RULES,
   SWITCH_DEFAULT_RULE,
   GOTO_RULE,
   FALLTHROUGH_RULE,

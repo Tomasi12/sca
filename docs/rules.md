@@ -862,6 +862,8 @@ void say(const char *msg)
 | [`runtime-bugfinder:float-overflow`](#runtime-bugfinderfloat-overflow) | exp() or expf() gets an argument so large that the result is infinite (above about 88 for float, 709 for double). | on |
 | [`runtime-bugfinder:float-invalid`](#runtime-bugfinderfloat-invalid) | sqrt() of a negative value, log() of 0 or a negative value, or acos() / asin() outside [-1, 1]. | on |
 | [`runtime-bugfinder:float-conversion`](#runtime-bugfinderfloat-conversion) | A floating-point value is cast to an integer type that cannot hold it. | on |
+| [`runtime-bugfinder:missing-unlock`](#runtime-bugfindermissing-unlock) | A function returns while a lock or critical section it took is still held on that path, although it releases it on other paths. | on |
+| [`runtime-bugfinder:data-race`](#runtime-bugfinderdata-race) | An interrupt handler writes an object that other code of the file updates (read, change, write) without disabling interrupts or holding a lock. | on |
 
 ### runtime-bugfinder:float-overflow
 
@@ -937,6 +939,98 @@ short to_raw(float x)
         x = -300.0f;
     }
     return (short)(x * 100.0f);
+}
+```
+
+### runtime-bugfinder:missing-unlock
+
+**Lock not released.** A function returns while a lock or critical section it took is still held on that path, although it releases it on other paths.
+
+*Why:* The next caller blocks forever on the lock, or interrupts stay off; the system hangs or misses deadlines.
+
+*Fix:* Release the lock before every return, or restructure the function to have a single exit after the release.
+
+```c
+/* breaks the rule */
+void lock_take(int *l);
+void lock_give(int *l);
+static int g_lock;
+static int g_count;
+
+int add(int n)
+{
+    lock_take(&g_lock);
+    if (n < 0) {
+        return -1;
+    }
+    g_count += n;
+    lock_give(&g_lock);
+    return 0;
+}
+
+/* follows the rule */
+void lock_take(int *l);
+void lock_give(int *l);
+static int g_lock;
+static int g_count;
+
+int add(int n)
+{
+    int rc = -1;
+
+    lock_take(&g_lock);
+    if (n >= 0) {
+        g_count += n;
+        rc = 0;
+    }
+    lock_give(&g_lock);
+    return rc;
+}
+```
+
+### runtime-bugfinder:data-race
+
+**Data race with an interrupt handler.** An interrupt handler writes an object that other code of the file updates (read, change, write) without disabling interrupts or holding a lock.
+
+*Why:* If the interrupt fires between the other code's read and write, one of the two updates is lost. volatile does not prevent this: x++ is still three steps.
+
+*Fix:* Disable interrupts (or take a lock) around the update outside the handler, or use an atomic type.
+
+```c
+/* breaks the rule */
+void disable_irq(void);
+void enable_irq(void);
+static volatile unsigned int ticks;
+
+void timer_isr(void)
+{
+    ticks++;
+}
+
+void consume(void)
+{
+    if (ticks > 0U) {
+        ticks--;
+    }
+}
+
+/* follows the rule */
+void disable_irq(void);
+void enable_irq(void);
+static volatile unsigned int ticks;
+
+void timer_isr(void)
+{
+    ticks++;
+}
+
+void consume(void)
+{
+    disable_irq();
+    if (ticks > 0U) {
+        ticks--;
+    }
+    enable_irq();
 }
 ```
 

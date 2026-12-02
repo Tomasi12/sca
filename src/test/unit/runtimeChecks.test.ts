@@ -4,13 +4,14 @@ import * as path from "path";
 import { Analyzer } from "../../core/analyzer";
 import { CATEGORY_RULES } from "../../core/checks";
 import { checkGoto, checkSwitchDefault, checkSwitchFallthrough, checkUncheckedReturn } from "../../core/checks/codingRules";
+import { checkConcurrency } from "../../core/checks/concurrency";
 import { checkRuntime } from "../../core/checks/runtime";
 import { SourceParser } from "../../core/parser/parser";
 
 const WASM_DIR = path.join(__dirname, "..", "..", "parsers");
 const SAMPLES = path.join(__dirname, "..", "..", "..", "tests", "samples");
 /** The run-time checks and the first coding rules (the newer rules have their own sample tests). */
-const CHECKS = [checkRuntime, checkSwitchDefault, checkGoto, checkSwitchFallthrough, checkUncheckedReturn];
+const CHECKS = [checkRuntime, checkConcurrency, checkSwitchDefault, checkGoto, checkSwitchFallthrough, checkUncheckedReturn];
 const MARKER = /\/\*\s*(DEFECT|RULE|SAFE)\(([a-z_]+)\):/g;
 
 describe("checks/run-time and coding rules (markers)", () => {
@@ -24,7 +25,7 @@ describe("checks/run-time and coding rules (markers)", () => {
 
   after(() => parser.dispose());
 
-  for (const sample of ["runtime_checks.c", "memory_checks.c", "function_checks.c", "string_float_checks.c"]) {
+  for (const sample of ["runtime_checks.c", "memory_checks.c", "function_checks.c", "string_float_checks.c", "concurrency_checks.c"]) {
     it(`matches every marker in tests/samples/${sample}`, () => {
       checkMarkers(sample);
     });

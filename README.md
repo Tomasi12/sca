@@ -117,6 +117,8 @@ Click the **shield icon** in the Activity Bar to open **SCA → Issue Monitor**.
 | `runtime-bugfinder:float-overflow` | `expf` / `exp` / `exp2` with an argument that can pass the overflow limit (about 88.7 for float) | definite / possible |
 | `runtime-bugfinder:float-invalid` | `sqrt` of a possibly negative value, `log` of a value that can be 0 or negative, `acos` / `asin` outside [-1, 1] | definite / possible |
 | `runtime-bugfinder:float-conversion` | a cast of a float to an integer type that cannot hold it (a float with no known bound only against types below 32 bits) | definite / possible |
+| `runtime-bugfinder:missing-unlock` | a `return` (or the end of the function) where a lock or critical section is still held on every path, when the function releases it elsewhere. Lock calls are name pairs present in the file: take/give, lock/unlock, acquire/release, enter/exit, enter/leave, disable/enable (`os_lock_take`/`os_lock_give`, `pthread_mutex_lock`/`pthread_mutex_unlock`, `__disable_irq`/`__enable_irq`); try-locks are not followed | definite |
+| `runtime-bugfinder:data-race` | an interrupt handler (`*_isr`, `*_IRQHandler`, `*_Handler`, `__interrupt`) writes a file-level object that another function of the same file updates (`x++`, `x -= n`, `x = x | m`) with no lock or critical section held. `volatile` does not help; `_Atomic` objects and plain stores (`x = 0`) are not reported | possible |
 | `sca-own:switch-default` | `switch` without a `default` clause (a nested switch needs its own) | definite (warning) |
 | `sca-own:goto` | every `goto` statement | definite (warning) |
 | `sca-own:switch-fallthrough` | a case with statements that falls into the next one (no `break`; a `/* fallthrough */` comment marks it as intended) | definite (warning) |
@@ -421,14 +423,15 @@ npm run benchmark -- ../dummy_project --json bench.json --fail-on-fp
 Categories in the key that no check covers yet are listed at the end. Which rule IDs answer which category is set in
 `CATEGORY_RULES` (`src/core/checks/index.ts`). `--fail-on-fp` returns exit code 1 when there is a false positive (for CI).
 
-Result on car-control today: **85 of 85** expected issues found in the 58 covered categories (100 %), **0 false positives**.
+Result on car-control today: **87 of 87** expected issues found in all 60 categories (100 %), **0 false positives**.
 Run-time: `div_zero` 6/6, `null_deref` 2/2, `uninit_var` 1/1, `uninit_ptr` 1/1, `out_of_bounds` 9/9, `overflow` 8/8,
 `uint_wrap` 1/1, `shift` 2/2, `conversion` 1/1, `dead_code` 2/2, `unreachable_code` 1/1, `non_terminating_loop` 1/1,
 `stack_escape` 1/1. Memory lifetime: all 9 found (`memory_leak`, `double_free`, `use_after_free`, `bad_free`,
 `dangling_ptr`, `unchecked_alloc`, `alloc_size`, `wrong_sizeof`, `ptr_arith`), no finding on their 8 SAFE lines. Functions
 and values: all 4 found (`missing_return`, `invalid_enum`, `non_terminating_call`, `bad_func_ptr`). Strings and formats:
 all 6 found (`string_overflow` 2/2, `missing_null_terminator`, `overlapping_copy`, `format_string`, `uncontrolled_format`).
-Floating point: all 3 found (`float_overflow`, `float_invalid`, `float_conversion`). Coding rules: all 27 issues in the 24 coding-rule categories found (`switch_default`, `goto` 3/3,
+Floating point: all 3 found (`float_overflow`, `float_invalid`, `float_conversion`). Concurrency: both found
+(`missing_unlock`, no finding on its SAFE line; `data_race`). Coding rules: all 27 issues in the 24 coding-rule categories found (`switch_default`, `goto` 3/3,
 `missing_break`, `unchecked_return`, `invariant_condition` 2/2, `float_equality`, `assignment_in_condition`,
 `side_effect_in_condition`, `operator_precedence`, `missing_braces`, `empty_body`, `octal_constant`, `implicit_conversion`,
 `signed_unsigned_compare`, `signed_bitwise`, `vla`, `integer_division_in_float`, `unused_variable`, `unused_parameter`,
@@ -437,8 +440,7 @@ project index or inputs: a NULL from `nvm_wheel_calib()` passed in main.c, a 0 f
 a DLC read from a CAN register, an id from a `const CanFrame *`, the 8-byte buffers callers pass, a table length
 parameter, a digit loop and an integrator without anti-windup. One new unmarked run-time finding comes with them:
 `can.c:62` (`data[offset]` with an unchecked `offset`, the same defect as line 63 for offsets of 8 and more).
-car-control has 87 expected issues in total; the 2 categories without a check yet (`data_race`,
-`missing_unlock`: concurrency) are listed at the end of the benchmark output. Unmarked findings are mostly metrics and
+Unmarked findings are mostly metrics and
 magic numbers (car-control turns `sca-own:magic-number` on in its `.sca.json`).
 
 ## Commands (reference)

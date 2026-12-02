@@ -157,12 +157,12 @@
       <div class="stats">
         <div class="stat"><div class="n">14</div><div class="l">rule sets in the catalog</div></div>
         <div class="stat"><div class="n" style="color:var(--full)">2</div><div class="l">fully coverable</div></div>
-        <div class="stat"><div class="n" style="color:var(--partial)">7</div><div class="l">partially coverable</div></div>
+        <div class="stat"><div class="n" style="color:var(--partial)">8</div><div class="l">partially coverable</div></div>
         <div class="stat"><div class="n" style="color:var(--planned)">2</div><div class="l">need our own checks</div></div>
-        <div class="stat"><div class="n" style="color:var(--none)">3</div><div class="l">not covered for now</div></div>
+        <div class="stat"><div class="n" style="color:var(--none)">2</div><div class="l">not covered for now</div></div>
       </div>
       <!-- generated:status -->
-<p class="note"><b>Status:</b> this is the <b>target</b> coverage. Implemented today: <code>runtime-bugfinder</code> (32: div-zero, null-deref, uninit-read, out-of-bounds, overflow, uint-wrap, invalid-shift, conversion, dead-code, endless-loop, stack-escape, memory-leak, double-free, use-after-free, bad-free, dangling-pointer, unchecked-alloc, alloc-size, sizeof-pointer, pointer-arith, missing-return, invalid-enum, no-return-call, bad-function-pointer, string-overflow, missing-terminator, overlapping-copy, format-mismatch, uncontrolled-format, float-overflow, float-invalid, float-conversion), <code>sca-own</code> (38: float-equality, assignment-in-condition, assignment-as-value, side-effect-in-logical, increment-in-expression, comma-operator, operator-precedence, sizeof-side-effect, switch-default, goto, switch-fallthrough, missing-braces, empty-body, else-if-without-else, loop-float-counter, loop-counter-modified, switch-too-few-cases, switch-on-boolean, invariant-condition, recursion, octal-constant, lowercase-suffix, unsigned-suffix, implicit-conversion, signed-unsigned-compare, signed-bitwise, vla, bitfield-type, int-division-to-float, unused-variable, unused-parameter, shadowing, missing-volatile, internal-linkage, dynamic-memory, magic-number, empty-parameter-list, unchecked-return), <code>his-metrics</code> (7: cyclomatic, nesting, statements, parameters, returns, calls, comment-density). Every rule is described in the rule reference (docs/rules.md).</p>
+<p class="note"><b>Status:</b> this is the <b>target</b> coverage. Implemented today: <code>runtime-bugfinder</code> (34: div-zero, null-deref, uninit-read, out-of-bounds, overflow, uint-wrap, invalid-shift, conversion, dead-code, endless-loop, stack-escape, memory-leak, double-free, use-after-free, bad-free, dangling-pointer, unchecked-alloc, alloc-size, sizeof-pointer, pointer-arith, missing-return, invalid-enum, no-return-call, bad-function-pointer, string-overflow, missing-terminator, overlapping-copy, format-mismatch, uncontrolled-format, float-overflow, float-invalid, float-conversion, missing-unlock, data-race), <code>sca-own</code> (38: float-equality, assignment-in-condition, assignment-as-value, side-effect-in-logical, increment-in-expression, comma-operator, operator-precedence, sizeof-side-effect, switch-default, goto, switch-fallthrough, missing-braces, empty-body, else-if-without-else, loop-float-counter, loop-counter-modified, switch-too-few-cases, switch-on-boolean, invariant-condition, recursion, octal-constant, lowercase-suffix, unsigned-suffix, implicit-conversion, signed-unsigned-compare, signed-bitwise, vla, bitfield-type, int-division-to-float, unused-variable, unused-parameter, shadowing, missing-volatile, internal-linkage, dynamic-memory, magic-number, empty-parameter-list, unchecked-return), <code>his-metrics</code> (7: cyclomatic, nesting, statements, parameters, returns, calls, comment-density). Every rule is described in the rule reference (docs/rules.md).</p>
 <!-- /generated:status -->
     </div>
   </section>
@@ -262,7 +262,7 @@
           <tr><td>6</td><td>Static code analysis</td><td><span class="pill partial">Partial</span></td><td>Bug finding, CERT, CWE</td></tr>
           <tr><td>6</td><td>Control-flow · data-flow analysis</td><td><span class="pill partial">Partial</span></td><td>Clang Analyzer, Cppcheck</td></tr>
           <tr><td>6</td><td>Abstract interpretation</td><td><span class="pill none">Not covered</span></td><td>see next slide</td></tr>
-          <tr><td>6</td><td>Concurrency</td><td><span class="pill none">Not covered</span></td><td>see next slide</td></tr>
+          <tr><td>6</td><td>Concurrency</td><td><span class="pill partial">Partial</span></td><td>locks left held, data races with interrupt handlers (one file); see next slide</td></tr>
           <tr><td>8</td><td>Tool confidence / qualification</td><td><span class="pill none">Not covered</span></td><td>see next slide</td></tr>
         </tbody>
       </table></div>
@@ -288,10 +288,10 @@
           <p class="why">Requires a validated test suite per rule, known-limitations list, controlled releases, and usually an independent assessment (e.g. a certification kit). A process and cost topic, not just code.</p>
         </div>
         <div class="card">
-          <span class="pill none">Not covered</span>
+          <span class="pill partial">Partial</span>
           <h3>Concurrency analysis</h3>
           <p>Data races, deadlocks, shared variables between tasks and interrupts.</p>
-          <p class="why">Needs a whole-program model of tasks/ISRs, which depends on the OS/RTOS. Free tools are weak here. Later phase.</p>
+          <p class="why">Covered today: a lock or critical section left held on a return path, and an object that an interrupt handler writes while other code of the same file updates it unprotected. Races across files, deadlocks and lock order need a whole-program model of tasks/ISRs, which depends on the OS/RTOS.</p>
         </div>
         <div class="card">
           <span class="pill none">Not covered</span>

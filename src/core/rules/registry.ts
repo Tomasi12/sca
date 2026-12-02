@@ -342,6 +342,24 @@ export const RULES: readonly RuleInfo[] = [
       bad: "short to_raw(float x)\n{\n    return (short)(x * 100.0f);\n}",
       good: "short to_raw(float x)\n{\n    if (x > 300.0f) {\n        x = 300.0f;\n    } else if (x < -300.0f) {\n        x = -300.0f;\n    }\n    return (short)(x * 100.0f);\n}",
     },
+    {
+      id: "runtime-bugfinder:missing-unlock",
+      title: "Lock not released",
+      summary: "A function returns while a lock or critical section it took is still held on that path, although it releases it on other paths.",
+      rationale: "The next caller blocks forever on the lock, or interrupts stay off; the system hangs or misses deadlines.",
+      fix: "Release the lock before every return, or restructure the function to have a single exit after the release.",
+      bad: "void lock_take(int *l);\nvoid lock_give(int *l);\nstatic int g_lock;\nstatic int g_count;\n\nint add(int n)\n{\n    lock_take(&g_lock);\n    if (n < 0) {\n        return -1;\n    }\n    g_count += n;\n    lock_give(&g_lock);\n    return 0;\n}",
+      good: "void lock_take(int *l);\nvoid lock_give(int *l);\nstatic int g_lock;\nstatic int g_count;\n\nint add(int n)\n{\n    int rc = -1;\n\n    lock_take(&g_lock);\n    if (n >= 0) {\n        g_count += n;\n        rc = 0;\n    }\n    lock_give(&g_lock);\n    return rc;\n}",
+    },
+    {
+      id: "runtime-bugfinder:data-race",
+      title: "Data race with an interrupt handler",
+      summary: "An interrupt handler writes an object that other code of the file updates (read, change, write) without disabling interrupts or holding a lock.",
+      rationale: "If the interrupt fires between the other code's read and write, one of the two updates is lost. volatile does not prevent this: x++ is still three steps.",
+      fix: "Disable interrupts (or take a lock) around the update outside the handler, or use an atomic type.",
+      bad: "void disable_irq(void);\nvoid enable_irq(void);\nstatic volatile unsigned int ticks;\n\nvoid timer_isr(void)\n{\n    ticks++;\n}\n\nvoid consume(void)\n{\n    if (ticks > 0U) {\n        ticks--;\n    }\n}",
+      good: "void disable_irq(void);\nvoid enable_irq(void);\nstatic volatile unsigned int ticks;\n\nvoid timer_isr(void)\n{\n    ticks++;\n}\n\nvoid consume(void)\n{\n    disable_irq();\n    if (ticks > 0U) {\n        ticks--;\n    }\n    enable_irq();\n}",
+    },
   ]),
 
   // -------------------------------------------------------------------------------------------- expressions
